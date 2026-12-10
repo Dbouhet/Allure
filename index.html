@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Allure – déficit calorique</title>
-<meta name="claude:search" content="Application de suivi nutritionnel et de perte de poids : base d'aliments avec calories, protéines, glucides, sucres, lipides, graisses saturées, fibres et sel, scan de code-barres, table Ciqual, repas favoris, recettes, idées de repas, bilan de la semaine, objectif adaptatif, tour de taille, défis et discussion entre amis, import Strava, rappels, journal des repas jour par jour, objectif calorique en déficit, suivi des courses et courbe de poids. Interface mobile orange et blanche avec anneau de calories et barre d'onglets, utilisable hors ligne sur iPhone, dans l'esprit des compteurs de calories type MyFitnessPal ou Micron.">
+<meta name="claude:search" content="Application de suivi nutritionnel et de perte de poids : base d'aliments avec calories, protéines, glucides, sucres, lipides, graisses saturées, fibres et sel, scan de code-barres, table Ciqual, repas favoris, recettes, idées de repas, bilan de la semaine, objectif adaptatif, tour de taille, défis et discussion entre amis, rappels, reconnaissance des plats en photo, synchro Apple Santé et Health Connect, journal des repas jour par jour, objectif calorique en déficit, suivi des courses et courbe de poids. Interface mobile orange et blanche avec anneau de calories et barre d'onglets, utilisable hors ligne sur iPhone, dans l'esprit des compteurs de calories type MyFitnessPal ou Micron.">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -137,7 +137,10 @@ main{max-width:1100px;margin:auto;padding:18px max(4vw,16px) 120px}
 .seg button{flex:1;min-height:40px;border:0;background:transparent;border-radius:10px;cursor:pointer;font-weight:500;white-space:nowrap}
 .seg button.on{background:var(--bg);box-shadow:0 1px 3px #0002;font-weight:600}
 .sub{display:none}.sub.on{display:block}
-.srch{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;margin-bottom:8px}
+.srch{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px;margin-bottom:8px}
+@media(max-width:480px){.srch{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.srch #q{grid-column:1/-1}.srch .btn{justify-content:center}}
+.kbox{display:flex;gap:8px;align-items:center;background:var(--bg);border:1.5px dashed var(--line);border-radius:12px;padding:6px 6px 6px 12px}.kbox code{flex:1;overflow-wrap:anywhere;font-size:13px}.kbox .btn{min-height:36px;padding:6px 12px;font-size:14px}
+.sb2{display:inline-block;font-size:11px;font-weight:700;color:#fff;background:#e0245e;border-radius:4px;padding:1px 5px;margin-left:4px;vertical-align:1px}
 .srch .btn{display:flex;align-items:center;gap:6px}.srch svg{width:22px;height:22px}
 .tools{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin-bottom:10px}
 .lrow{display:grid;grid-template-columns:minmax(0,1fr) auto 40px;gap:8px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
@@ -175,7 +178,7 @@ main{max-width:1100px;margin:auto;padding:18px max(4vw,16px) 120px}
   <div class="seg" id="addSeg"><button data-s="base" class="on">Base</button><button data-s="favs">Favoris et recettes</button><button data-s="creer">Créer</button><button data-s="ia" id="iaTab" hidden>IA</button></div>
 
   <div class="sub on" id="s-base">
-    <div class="srch"><input id="q" type="search" placeholder="Rechercher : poulet, skyr, riz…" autocomplete="off"><button class="btn" id="scanBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 7V4h3M21 7V4h-3M3 17v3h3M21 17v3h-3M7 8v8M10 8v8M13 8v8M16 8v8"/></svg>Scanner</button></div>
+    <div class="srch"><input id="q" type="search" placeholder="Rechercher : poulet, skyr, riz…" autocomplete="off"><button class="btn ghost" id="photoBtn" hidden aria-label="Photo du plat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>Photo</button><button class="btn" id="scanBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 7V4h3M21 7V4h-3M3 17v3h3M21 17v3h-3M7 8v8M10 8v8M13 8v8M16 8v8"/></svg>Scanner</button></div>
     <div class="tools">
       <select id="sort" aria-label="Trier"><option value="nom">Trier : nom</option><option value="pk">Plus protéiné pour peu de kcal</option><option value="p">Protéines ↓</option><option value="k">Calories ↑</option><option value="fib">Fibres ↓</option></select>
       <select id="per" aria-label="Valeurs"><option value="100">Pour 100 g</option><option value="por">Par portion</option></select>
@@ -334,6 +337,7 @@ main{max-width:1100px;margin:auto;padding:18px max(4vw,16px) 120px}
     </div>
     <div class="card" style="margin-top:16px" id="acct" hidden></div>
     <div class="card" style="margin-top:16px" id="remind" hidden></div>
+    <div class="card" style="margin-top:16px" id="health" hidden></div>
     <div class="card" style="margin-top:16px">
       <h3 style="margin-bottom:6px">Sauvegarde</h3>
       <p class="small mut" style="margin-top:0" id="bkInfo">Tes données restent sur cet appareil. Exporte-les de temps en temps pour ne rien perdre, ou pour passer d'un appareil à l'autre.</p>
@@ -632,7 +636,8 @@ function renderJour(){
   $('#limits').innerHTML=lim('Sucres',sum.s,capS,'g')+lim('Saturés',sum.sat,capSat,'g')+lim('Sel',sum.salt,5,'g');
   $('#stats').innerHTML=`<div><div class="num">${g.toLocaleString('fr-FR')}</div><div class="small mut">objectif</div></div><div><div class="num">${sum.k.toLocaleString('fr-FR')}</div><div class="small mut">mangé</div></div><div><div class="num">${C.tdee.toLocaleString('fr-FR')}</div><div class="small mut">maintien</div></div>`;
   const rr=dayRuns(CUR);
-  $('#runToday').innerHTML=rr.length?`<div class="run">Course ${CUR===TODAY?"aujourd'hui":'ce jour-là'} : ${rr.map(r=>esc(r.km)+' km').join(', ')} · +${rk} kcal ajoutées à l'objectif</div>`:'';
+  const stp=S.steps&&S.steps[CUR];
+  $('#runToday').innerHTML=(rr.length?`<div class="run">Course ${CUR===TODAY?"aujourd'hui":'ce jour-là'} : ${rr.map(r=>fr(r.km)+' km').join(', ')} · +${rk} kcal ajoutées à l'objectif</div>`:'')+(stp?`<div class="run" style="background:var(--card)">${r0(stp).toLocaleString('fr-FR')} pas ${CUR===TODAY?"aujourd'hui":'ce jour-là'} (Applis santé)</div>`:'');
   $('#wLab').textContent=`Eau : ${D.water*250} ml sur 2 500 ml`;
   $('#water').innerHTML=Array.from({length:10},(_,i)=>`<button aria-label="Verre ${i+1}" data-w="${i+1}" class="${i<D.water?'on':''}"></button>`).join('');
   const prevD=S.log[key(addD(parse(CUR),-1))]||{};
@@ -732,7 +737,7 @@ function renderRes(){
    (list.length?list.slice(0,150).map(f=>`<button class="fr" data-f="${esc(f.id)}"><span>${esc(f.n)}<span class="sb">${f.ciq?'Ciqual · '+esc(CATS[f.cat]||''):(f.recipe?'Ma recette · ':f.off?'Produit du commerce · ':f.custom?'Mon aliment · ':'')+'Portion : '+esc(f.u)+' ('+esc(r0(f.g))+' g)'}</span></span><span class="v"><b>${r0(v(f,'k'))}</b></span><span class="v">${fr(v(f,'p'))}</span><span class="v">${fr(v(f,'c'))}</span><span class="v">${fr(v(f,'f'))}</span></button>`).join('')
    :`<p class="mut" style="padding:10px 6px">${cat==='mine'?'Tu n\'as pas encore créé d\'aliment.':cat==='rec'?'Les aliments que tu ajoutes apparaîtront ici.':'Aucun aliment trouvé.'} <button class="btn ghost" id="goCreate" style="margin-left:6px">Créer un aliment</button></p>`);
   const qq=$('#q').value.trim();
-  $('#online').innerHTML=qq.length>=3?`<button class="btn ghost" id="offBtn" style="width:100%;margin-top:10px">Chercher « ${esc(qq)} » dans les produits du commerce</button>`:'';
+  if(qq.length<3)$('#online').innerHTML='';else if(ACC||!window.claude)autoOff(qq);
 }
 ['#q','#sort','#per'].forEach(s=>$(s).addEventListener('input',renderRes));
 
@@ -749,12 +754,12 @@ function offToFood(p,code){
 function keepOff(fd){const ex=S.foods.find(f=>f.code===fd.code);if(ex)return ex;S.foods.push(fd);save();return fd}
 let offRes=[],pendingCode=null;
 async function offSearch(q){
-  const box=$('#online');box.innerHTML='<p class="small mut">Recherche dans Open Food Facts…</p>';
+  const box=$('#online');box.innerHTML='<p class="small mut">Recherche aussi dans les produits du commerce…</p>';
   try{const r=await fetch(`${OFF}/cgi/search.pl?search_terms=${encodeURIComponent(q)}&search_simple=1&action=process&json=1&page_size=24&lc=fr&fields=${OFF_FIELDS}`);
     if(!r.ok)throw new Error(r.status);const j=await r.json();
-    offRes=(j.products||[]).map(p=>p&&p.code?offToFood(p,p.code):null).filter(Boolean);
+    offRes=(j.products||[]).map(p=>p&&p.code?offToFood(p,p.code):null).filter(Boolean);offCache[q]=offRes;if($('#q').value.trim()!==q)return;showOff(offRes);return;
     box.innerHTML=offRes.length?'<h3 style="margin:16px 0 4px">Produits du commerce</h3><div class="ftab">'+offRes.map((f,i)=>`<button class="fr" data-off="${i}"><span>${esc(f.n)}<span class="sb">Open Food Facts · pour 100 g</span></span><span class="v"><b>${r0(f.k)}</b></span><span class="v">${fr(f.p)}</span><span class="v">${fr(f.c)}</span><span class="v">${fr(f.f)}</span></button>`).join('')+'</div>':'<p class="small mut">Aucun produit trouvé. Essaie un autre mot ou scanne le code-barres.</p>';
-  }catch(e){box.innerHTML='<p class="small mut">Recherche en ligne impossible (pas de connexion, ou version dans Claude). Elle marche depuis ta version iPhone.</p>'}
+  }catch(e){box.innerHTML=''}
 }
 $('#online').addEventListener('click',e=>{if(e.target.id==='offBtn'){offSearch($('#q').value.trim());return}const b=e.target.closest('[data-off]');if(b){const f=keepOff(offRes[+b.dataset.off]);renderChips();openFood(f)}});
 let zxReader=null;
@@ -927,9 +932,14 @@ $('#aiOut').addEventListener('click',e=>{
 });
 $('#aiGo').addEventListener('click',async()=>{
   const txt=$('#aiTxt').value.trim(),file=$('#aiImg').files[0];
-  if(!sample){$('#aiMsg').textContent="L'estimation IA n'est pas disponible ici.";return}
+  if(!sample&&!aiServer()){$('#aiMsg').textContent="L'estimation IA demande un compte Allure (Profil).";return}
   if(!txt&&!file){$('#aiMsg').textContent='Décris le repas ou ajoute une photo.';return}
   const btn=$('#aiGo');btn.disabled=true;btn.textContent='Analyse…';
+  if(!sample){try{const out=await aiViaServer(txt,file);
+      aiItems=(out&&Array.isArray(out.items)?out.items:[]).filter(i=>i&&i.name).map(i=>({name:String(i.name),grams:+i.grams||0,kcal:+i.kcal||0,p:+i.p||0,c:+i.c||0,sug:+i.sug||0,f:+i.f||0,sat:+i.sat||0,fib:+i.fib||0,salt:+i.salt||0}));
+      $('#aiMsg').textContent=aiItems.length?'Vérifie et ajuste les grammes : les valeurs suivent.'+(out.left!=null?' ('+out.left+' analyses restantes aujourd\'hui)':''):"Je n'ai rien reconnu : rapproche-toi de l'assiette ou décris le repas.";renderAI()}
+    catch(x){$('#aiMsg').textContent='Analyse impossible : '+x.message}
+    btn.disabled=false;btn.textContent="Estimer avec l'IA";return}
   const prompt=`Tu es diététicien. Identifie chaque aliment de ce repas et estime une portion réaliste en grammes (portions françaises courantes si non précisé), puis ses valeurs nutritionnelles pour cette portion. Repas : "${txt||'voir la photo'}".
 Réponds UNIQUEMENT avec du JSON valide, sans texte autour : {"items":[{"name":"nom court en français","grams":0,"kcal":0,"p":0,"c":0,"sug":0,"f":0,"sat":0,"fib":0,"salt":0}]} où p=protéines g, c=glucides g, sug=sucres g, f=lipides g, sat=acides gras saturés g, fib=fibres g, salt=sel g.`;
   try{
@@ -959,7 +969,7 @@ function renderSport(){
   const cur=wks[7];$('#wkTitle').textContent=`Cette semaine : ${cur.n} / 2 séances · ${fr(cur.km)} km`;
   $('#weeks').innerHTML=wks.map((w,i)=>`<div class="wk"><span class="mut">${i===7?'Cette sem.':w.s.toLocaleDateString('fr-FR',{day:'numeric',month:'short'})}</span><div class="bar"><i style="width:${w.km/mx*100}%;background:${w.n>=2?'var(--or)':'color-mix(in srgb,var(--or) 45%,var(--line))'}"></i></div><span class="nw" style="text-align:right">${fr(w.km)} km</span></div>`).join('');
   const rs=[...S.runs].sort((a,b)=>a.date<b.date?1:-1).slice(0,10);
-  $('#runs').innerHTML=rs.length?rs.map(r=>`<div class="it"><span class="n">${fmtD(r.date,{weekday:'short',day:'numeric',month:'short'})} · ${fr(r.km)} km en ${esc(r.min)} min${r.src==='strava'?'<span class="stb">Strava</span>':''}</span><span class="nw">${runKcal(r,kg)} kcal</span><button class="x" data-rdel="${esc(r.id)}" aria-label="Supprimer">×</button></div>`).join(''):'<p class="empty">Aucune séance.</p>';
+  $('#runs').innerHTML=rs.length?rs.map(r=>`<div class="it"><span class="n">${fmtD(r.date,{weekday:'short',day:'numeric',month:'short'})} · ${fr(r.km)} km en ${esc(r.min)} min${r.src==='strava'?'<span class="stb">Strava</span>':r.src==='sante'?'<span class="sb2">Santé</span>':''}</span><span class="nw">${runKcal(r,kg)} kcal</span><button class="x" data-rdel="${esc(r.id)}" aria-label="Supprimer">×</button></div>`).join(''):'<p class="empty">Aucune séance.</p>';
 }
 
 /* ---------- PROGRÈS ---------- */
@@ -1146,9 +1156,9 @@ function onSignedIn(sess){
   const u=sess.user;if(me!==u.id){me=u.id;loadUser(me)}uemail=u.email||'';
   LS.set('allure-lastuid',me);LS.set('allure-lastmail',uemail);LS.del('allure-mode');
   if(recovery){showAuth(true);return}
-  showAuth(false);route();renderAcct();pull().then(()=>{stravaReturn();if(LS.get('allure-strava-pending')){LS.del('allure-strava-pending');stravaStatus()}});
+  showAuth(false);route();renderAcct();refreshAiTab();pull().then(()=>{healthPull();if(!STRAVA_ON)return;stravaReturn();if(LS.get('allure-strava-pending')){LS.del('allure-strava-pending');stravaStatus()}});
 }
-function onSignedOut(msg){closeChat();me=null;uemail='';LS.del('allure-lastuid');renderAcct();setAMode('in');showAuth(true,msg||'')}
+function onSignedOut(msg){closeChat();newKey='';me=null;uemail='';LS.del('allure-lastuid');renderAcct();setAMode('in');showAuth(true,msg||'')}
 function renderAcct(){
   const c=$('#acct');if(!ACC){c.hidden=true;return}c.hidden=false;
   if(me){c.innerHTML=`<h3 style="margin-bottom:6px">Compte</h3><p style="margin:0">Connecté : <b>${esc(uemail||LS.get('allure-lastmail')||'')}</b></p>
@@ -1181,7 +1191,7 @@ function initAccounts(){if(initP)return initP;initP=(async()=>{
   },0)});
 })();return initP}
 window.addEventListener('online',()=>{if(me){LS.get('allure-pending-'+me)?push():pull()}});
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&me&&sb)pull()});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&me&&sb)pull().then(()=>healthPull())});
 
 /* ---------- table Ciqual (chargée à la demande) ---------- */
 let CIQ=null,ciqP=null;
@@ -1347,10 +1357,11 @@ $('#grpLeave').addEventListener('click',async e=>{const b=e.target;if(!b.dataset
   const{error}=await sb.from('allure_members').delete().eq('group_id',curG).eq('user_id',me);if(error){toast(errFr(error));return}closeChat();curG='';toast('Tu as quitté le groupe');renderAmis()});
 
 /* ---------- Strava ---------- */
+const STRAVA_ON=false; // Strava désactivé (API réservée aux abonnés)
 async function stravaFn(action,body){const{data,error}=await sb.functions.invoke('strava',{body:{action,...(body||{})}});if(error){let m=error.message;try{const j=await error.context.json();m=j.error||m}catch(x){}throw new Error(m)}return data}
 function renderStrava(){
   const c=$('#strava');if(!c)return;
-  if(!ACC){c.hidden=true;return}c.hidden=false;
+  if(!ACC||!STRAVA_ON){c.hidden=true;return}c.hidden=false;
   const st=S.strava||{};
   if(!me){c.innerHTML=`<h3 style="margin-bottom:6px">Strava</h3><p class="small mut" style="margin:0">Connecte-toi à ton compte Allure (Profil) pour importer automatiquement tes courses Strava.</p>`;return}
   c.innerHTML=st.connected?`<h3 style="margin-bottom:6px">Strava</h3><p class="small" style="margin:0 0 10px">Relié${st.athlete?' au compte <b>'+esc(st.athlete.replace(/\.$/,''))+'</b>':''}. Tes courses sont importées automatiquement${S.stravaSync?' (dernière synchro : '+new Date(S.stravaSync*1000).toLocaleString('fr-FR',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})+')':''}.</p><div class="inl"><button class="btn ghost" id="stSync">Synchroniser</button><button class="btn ghost" id="stOff">Délier Strava</button></div><p class="small mut" id="stMsg"></p>`
@@ -1406,6 +1417,82 @@ $('#remind').addEventListener('click',async e=>{const m=t=>{$('#remMsg').textCon
   if(e.target.id==='remOff'){const sub=await pushSub();if(sub){try{await sb.from('allure_push').delete().eq('endpoint',sub.endpoint)}catch(x){}try{await sub.unsubscribe()}catch(x){}}toast('Rappels désactivés');renderRemind()}
 });
 
+/* ---------- retour en haut fiable au changement de page ---------- */
+try{history.scrollRestoration='manual'}catch(e){}
+let lastTouch=0;['touchstart','wheel','keydown'].forEach(ev=>addEventListener(ev,()=>{lastTouch=Date.now()},{passive:true}));
+function toTop(){const t0=Date.now();const go=()=>{if(lastTouch>t0)return;window.scrollTo(0,0);if(document.scrollingElement)document.scrollingElement.scrollTop=0;document.body.scrollTop=0};
+  go();requestAnimationFrame(go);setTimeout(go,80);setTimeout(go,300);setTimeout(go,700)}
+document.addEventListener('click',e=>{const a=e.target.closest('.tabs a,#pBtn');if(a&&a.getAttribute('href')===location.hash)toTop()});
+
+/* ---------- recherche Open Food Facts automatique ---------- */
+let offT=null,offCache={};
+function autoOff(q){clearTimeout(offT);if(q.length<3||!navigator.onLine){return}
+  offT=setTimeout(()=>{if($('#q').value.trim()!==q)return;if(offCache[q]){showOff(offCache[q]);return}offSearch(q)},700)}
+function showOff(list){offRes=list;const box=$('#online');
+  box.innerHTML=list.length?'<h3 style="margin:16px 0 4px">Produits du commerce <span class="small mut">(Open Food Facts)</span></h3><div class="ftab">'+list.map((f,i)=>`<button class="fr" data-off="${i}"><span>${esc(f.n)}<span class="sb">pour 100 g</span></span><span class="v"><b>${r0(f.k)}</b></span><span class="v">${fr(f.p)}</span><span class="v">${fr(f.c)}</span><span class="v">${fr(f.f)}</span></button>`).join('')+'</div>':''}
+
+/* ---------- photo du plat : reconnaissance par IA (serveur) ---------- */
+const aiServer=()=>ACC&&me&&sb;
+function resizeImage(file,max=1024){return new Promise((ok,ko)=>{const img=new Image(),u=URL.createObjectURL(file);
+  img.onload=()=>{const s=Math.min(1,max/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=Math.round(img.width*s);c.height=Math.round(img.height*s);
+    c.getContext('2d').drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(u);c.toBlob(b=>b?ok(b):ko(new Error('image')),'image/jpeg',0.82)};
+  img.onerror=()=>{URL.revokeObjectURL(u);ko(new Error('image'))};img.src=u})}
+const blobB64=b=>new Promise((ok,ko)=>{const r=new FileReader();r.onload=()=>ok(String(r.result).split(',')[1]);r.onerror=ko;r.readAsDataURL(b)});
+async function aiViaServer(txt,file){
+  const body={text:txt||''};if(file){const b=await resizeImage(file);body.image=await blobB64(b);body.mime='image/jpeg'}
+  const{data,error}=await sb.functions.invoke('repas',{body});
+  if(error){let m=error.message;try{const j=await error.context.json();m=j.error||m}catch(x){}throw new Error(m)}
+  return data;
+}
+function refreshAiTab(){const on=!!(sample||aiServer());$('#iaTab').hidden=!on;$('#photoBtn').hidden=!on;if(aiServer()||(sample&&sample._img))$('#photoF').hidden=false;
+  if(aiServer())$('#aiMsg').textContent="Prends ton assiette en photo (ou décris-la) : l'IA détecte les aliments et estime les quantités. Vérifie avant d'ajouter."}
+$('#photoBtn').addEventListener('click',()=>{showSub('ia');$('#aiImg').click()});
+$('#aiImg').addEventListener('change',()=>{if($('#aiImg').files[0]){$('#aiMsg').textContent='Photo prête : touche « Estimer avec l\'IA ».';if(!$('#aiTxt').value)$('#aiGo').click()}});
+
+/* ---------- applis santé (Apple Santé via Raccourcis, Health Connect via HC Webhook) ---------- */
+const HFN=()=>SUPA.url+'/functions/v1/sante';
+async function sha256(t){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t));return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
+let newKey='';
+async function renderHealth(){
+  const c=$('#health');if(!ACC){c.hidden=true;return}c.hidden=false;
+  const head='<h3 style="margin-bottom:6px">Applis santé</h3>';
+  if(!me){c.innerHTML=head+'<p class="small mut" style="margin:0">La synchro avec Apple Santé ou Health Connect demande un compte Allure.</p>';return}
+  let has=false;try{const{data}=await sb.from('allure_sync_keys').select('created_at,last_used').eq('user_id',me).maybeSingle();has=!!data;c.dataset.used=data&&data.last_used?data.last_used:''}catch(e){}
+  const last=LS.get('allure-hsync-'+me);
+  c.innerHTML=head+`<p class="small" style="margin:0 0 8px">Importe automatiquement ton <b>poids</b>, tes <b>courses</b> et tes <b>pas</b> depuis Apple Santé (iPhone) ou Health Connect (Android : Samsung Health, Mi Fitness, Google…).</p>`+
+   (newKey?`<p class="small" style="margin:0 0 4px"><b>Ta clé de synchro</b> (affichée une seule fois, garde-la) :</p><div class="kbox"><code id="hKey">${esc(newKey)}</code><button class="btn ghost" data-cp="hKey">Copier</button></div>`:'')+
+   `<p class="small" style="margin:8px 0 4px">Adresse d'envoi :</p><div class="kbox"><code id="hUrl">${esc(HFN())}</code><button class="btn ghost" data-cp="hUrl">Copier</button></div>
+    <p class="small mut" style="margin:6px 0 10px">En-tête à ajouter : <code>x-allure-key</code> = ta clé. ${has?'Une clé est active'+(c.dataset.used?' (dernier envoi reçu : '+new Date(c.dataset.used).toLocaleString('fr-FR',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})+')':' (aucun envoi reçu pour l\'instant)')+'.':'Aucune clé pour l\'instant.'}</p>
+    <div class="inl"><button class="btn ${has?'ghost':''}" id="hGen">${has?'Générer une nouvelle clé':'Générer ma clé'}</button><button class="btn ghost" id="hPull">Importer maintenant</button></div>
+    <p class="small mut" id="hMsg" style="margin:6px 0 0">${last?'Dernière importation : '+new Date(+last).toLocaleString('fr-FR',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):''}</p>`;
+}
+$('#health').addEventListener('click',async e=>{const t=e.target,m=x=>{const el=$('#hMsg');if(el)el.textContent=x};
+  if(t.dataset.cp){try{await navigator.clipboard.writeText($('#'+t.dataset.cp).textContent);toast('Copié')}catch(x){toast('Sélectionne le texte pour le copier')}}
+  if(t.id==='hGen'){if(t.dataset.has!=='ok'&&t.textContent.includes('nouvelle')){t.dataset.has='ok';t.textContent="Confirmer : l'ancienne clé ne marchera plus";return}
+    try{const raw=crypto.getRandomValues(new Uint8Array(24));const k='ak_'+btoa(String.fromCharCode(...raw)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+      await sb.from('allure_sync_keys').delete().eq('user_id',me);const{error}=await sb.from('allure_sync_keys').insert({user_id:me,key_hash:await sha256(k)});if(error)throw error;
+      newKey=k;await renderHealth();toast('Clé créée : copie-la maintenant')}catch(x){m('Création impossible : '+errFr(x))}}
+  if(t.id==='hPull'){m('Importation…');const n=await healthPull();m(n<0?'Importation impossible pour l\'instant.':n?n+' nouvelle(s) donnée(s) importée(s).':'Rien de nouveau.')}
+});
+let hBusy=false;
+async function healthPull(){
+  if(!sb||!me||hBusy)return 0;hBusy=true;let n=0;
+  try{const since=LS.get('allure-hsince-'+me)||'1970-01-01T00:00:00Z';
+    const{data,error}=await sb.from('allure_health').select('kind,day,ext_id,value,created_at').gt('created_at',since).order('created_at',{ascending:true}).limit(2000);
+    if(error)throw error;
+    if(data&&data.length){const seen=new Set(S.hSeen||[]);S.steps=S.steps||{};let ch=false;
+      data.forEach(r=>{const v=r.value||{},day=String(r.day).slice(0,10);
+        if(r.kind==='steps_total'){const c=r0(v.count);if(c>=0&&S.steps[day]!==c){S.steps[day]=c;ch=true}return}
+        const k=r.kind+':'+r.ext_id;if(seen.has(k))return;seen.add(k);ch=true;
+        if(r.kind==='weight'&&+v.kg>30&&+v.kg<350){S.weights=S.weights.filter(w=>w.date!==day);S.weights.push({date:day,kg:r1(v.kg)});n++}
+        else if(r.kind==='run'&&(+v.km>0||+v.min>0)){S.runs.push({id:'h'+r.ext_id.replace(/[^\w]/g,'').slice(-24),date:day,km:r1(v.km),min:r0(v.min),src:'sante'});n++}
+        else if(r.kind==='steps'){S.steps[day]=(S.steps[day]||0)+r0(v.count)}});
+      S.hSeen=[...seen].slice(-1500);LS.set('allure-hsince-'+me,data[data.length-1].created_at);if(ch){save();route(true)}}
+    LS.set('allure-hsync-'+me,String(Date.now()));
+  }catch(e){n=-1}
+  hBusy=false;return n;
+}
+
 /* ---------- démo / navigation ---------- */
 function renderDemo(){$('#demo').style.display=S.demo?'flex':'none'}
 $('#clearDemo').addEventListener('click',()=>{const P=S.profile;S.log={};S.runs=[];S.weights=[{date:TODAY,kg:P.weight}];S.demo=false;S.onboarded=false;S.waist=[];save();route();maybeOnboard()});
@@ -1417,11 +1504,11 @@ function route(noScroll){
   if(v!=='amis')closeChat();
   renderDemo();showOv(false);stopScan();
   $('label[for=mealSel]').textContent=CUR===TODAY?'Ajouter au repas':'Ajouter au repas du '+fmtD(CUR,{weekday:'short',day:'numeric',month:'short'});
-  if(v==='jour')renderJour();if(v==='aliments'){renderChips();renderRes();renderFavs();loadCiqual()}if(v==='sport'){renderSport();renderStrava();if(me&&S.strava&&S.strava.connected&&(!S.stravaSync||Date.now()/1000-S.stravaSync>3600))stravaSync(true)}
-  if(v==='progres'){renderProgres();renderWaist()}if(v==='amis')renderAmis();if(v==='profil'){updateAdapt();fillProfil();renderSum();renderAcct();renderAdapt();renderRemind()}
-  if(!noScroll)window.scrollTo(0,0);
+  if(v==='jour')renderJour();if(v==='aliments'){renderChips();renderRes();renderFavs();loadCiqual();refreshAiTab()}if(v==='sport'){renderSport();renderStrava();if(STRAVA_ON&&me&&S.strava&&S.strava.connected&&(!S.stravaSync||Date.now()/1000-S.stravaSync>3600))stravaSync(true)}
+  if(v==='progres'){renderProgres();renderWaist()}if(v==='amis')renderAmis();if(v==='profil'){updateAdapt();fillProfil();renderSum();renderAcct();renderAdapt();renderRemind();renderHealth()}
+  if(!noScroll)toTop();
 }
-window.addEventListener('hashchange',route);
+window.addEventListener('hashchange',()=>route());
 if(ACC){
   const last=LS.get('allure-lastuid');
   if(last){me=last;uemail=LS.get('allure-lastmail')||'';loadUser(me);syncLabel('Connexion…')}
@@ -1442,7 +1529,7 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState!==
   if(!window.claude||!window.claude.use)return;
   try{art=await window.claude.use('artifact')||null;if(art)saveEl.textContent='Synchronisé'}catch(e){}
   try{sample=await window.claude.use('sample')||null;
-    if(sample){$('#iaTab').hidden=false;try{const l=await sample.limits?.();if(l&&l.images)$('#photoF').hidden=false}catch(e){}}}catch(e){}
+    if(sample){$('#iaTab').hidden=false;$('#photoBtn').hidden=false;try{const l=await sample.limits?.();if(l&&l.images){$('#photoF').hidden=false}}catch(e){}}}catch(e){}
 })();
 }
 </script>

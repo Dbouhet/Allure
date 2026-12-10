@@ -1,5 +1,5 @@
 // Allure : fonctionnement hors ligne (réseau d'abord, cache si pas de connexion) + notifications
-const C='allure-v4';
+const C='allure-v5';
 const CORE=['./','./index.html','./ciqual.json','./icon-180.png','./manifest.json'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(CORE).catch(()=>{})).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==C).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
