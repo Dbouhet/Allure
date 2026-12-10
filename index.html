@@ -317,6 +317,7 @@ main{max-width:1100px;margin:auto;padding:18px max(4vw,16px) 120px}
       <h3 style="margin:6px 0 8px">Rythme</h3>
       <div class="pace" id="pace"></div>
     </div>
+    <div class="card" style="margin-top:16px" id="acct" hidden></div>
     <div class="card" style="margin-top:16px">
       <h3 style="margin-bottom:6px">Sauvegarde</h3>
       <p class="small mut" style="margin-top:0" id="bkInfo">Tes données restent sur cet appareil. Exporte-les de temps en temps pour ne rien perdre, ou pour passer d'un appareil à l'autre.</p>
@@ -393,6 +394,40 @@ main{max-width:1100px;margin:auto;padding:18px max(4vw,16px) 120px}
   <a href="#progres" data-t="progres"><svg viewBox="0 0 24 24"><path d="M4 19h16M6 15l4-4 3 3 5-6"/></svg>Progrès</a>
   <a href="#profil" data-t="profil"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg>Profil</a>
 </div></nav>
+<style>
+.auth{position:fixed;inset:0;z-index:20;background:var(--bg);overflow:auto;padding:calc(24px + env(safe-area-inset-top)) 16px calc(24px + env(safe-area-inset-bottom))}
+.auth .band{background:var(--or);margin:calc(-24px - env(safe-area-inset-top)) -16px 24px;padding:calc(28px + env(safe-area-inset-top)) 16px 28px;text-align:center}
+.auth .band h1{font-size:40px;color:#1d1420}.auth .band p{margin:6px auto 0;max-width:30em;color:#1d1420;font-weight:500}
+.abox{max-width:420px;margin:0 auto}
+.chk{display:grid;grid-template-columns:24px minmax(0,1fr);gap:10px;align-items:start;font-size:14px;margin:4px 0 14px;cursor:pointer}
+.chk input{width:20px;min-height:20px;margin-top:2px;accent-color:var(--or)}
+.lnk{background:none;border:0;color:var(--ink);text-decoration:underline;cursor:pointer;padding:10px 0;min-height:44px;font-size:14px}
+.auth hr{border:0;border-top:1px solid var(--line);margin:18px 0}
+#aMsg{min-height:1.4em}
+</style>
+<div class="auth" id="auth" hidden>
+  <div class="band"><h1>Allure</h1><p>Ton carnet de déficit calorique, synchronisé sur tous tes appareils.</p></div>
+  <div class="abox" id="aMain">
+    <div class="seg" id="aSeg"><button type="button" data-a="in" class="on">Connexion</button><button type="button" data-a="up">Créer un compte</button></div>
+    <form id="aForm" novalidate>
+      <div class="field"><label for="aMail">E-mail</label><input id="aMail" type="email" autocomplete="email" inputmode="email" autocapitalize="off"></div>
+      <div class="field"><label for="aPass">Mot de passe</label><input id="aPass" type="password" autocomplete="current-password"><span class="small mut" id="aPassHint" hidden>8 caractères minimum.</span></div>
+      <label class="chk" id="aConsentL" hidden><input type="checkbox" id="aConsent"><span>J'accepte que mes données (profil, poids, repas, courses) soient stockées sur le serveur de l'application pour synchroniser mon compte. Je peux tout supprimer à tout moment depuis Profil.</span></label>
+      <button class="btn" id="aGo" type="submit" style="width:100%">Se connecter</button>
+    </form>
+    <button class="lnk" id="aForgot" type="button">Mot de passe oublié ?</button>
+    <p class="small" id="aMsg" role="status"></p>
+    <hr>
+    <button class="btn ghost" id="aLocal" type="button" style="width:100%">Continuer sans compte</button>
+    <p class="small mut">Sans compte, tes données restent uniquement sur cet appareil. Tu pourras créer un compte plus tard depuis Profil.</p>
+  </div>
+  <div class="abox" id="aReset" hidden>
+    <h2>Nouveau mot de passe</h2>
+    <div class="field"><label for="aNew">Choisis un nouveau mot de passe</label><input id="aNew" type="password" autocomplete="new-password"></div>
+    <button class="btn" id="aNewGo" type="button" style="width:100%">Enregistrer</button>
+    <p class="small" id="aNewMsg" role="status"></p>
+  </div>
+</div>
 <div class="toast" id="toast"></div>
 
 <script type="application/json" id="st">{}</script>
@@ -457,6 +492,7 @@ if(!S||!S.v)S=seed();
 try{const L=JSON.parse(localStorage.getItem('allure-v1')||'null');if(L&&L.v&&(L.updated||0)>(S.updated||0))S=L}catch(e){}
 if(!Array.isArray(S.foods))S.foods=[];
 if(!Array.isArray(S.favs))S.favs=[];
+let me=null;
 const allFoods=()=>BASE.concat(S.foods);
 const foodById=id=>allFoods().find(f=>f.id===id);
 
@@ -464,7 +500,8 @@ let art=null,pubT=null;
 const saveEl=$('#save');
 function save(){
   S.updated=Date.now();
-  let ok=true;try{localStorage.setItem('allure-v1',JSON.stringify(S))}catch(e){ok=false}
+  let ok=true;try{localStorage.setItem(me?'allure-u-'+me:'allure-v1',JSON.stringify(S))}catch(e){ok=false}
+  if(me){schedulePush();return}
   if(!art){saveEl.textContent=ok?'Enregistré sur cet appareil':'Non enregistré : exporte tes données';return}
   saveEl.textContent='Enregistrement…';
   clearTimeout(pubT);
@@ -950,8 +987,125 @@ $('#bkImp').addEventListener('click',e=>{
   if(!d||!d.v||!d.profile||!d.log){bkMsg("Ce n'est pas une sauvegarde Allure.");return}
   if(!b.dataset.ok){b.dataset.ok=1;b.textContent='Confirmer : remplacer mes données';return}
   delete b.dataset.ok;b.textContent='Importer (remplace les données actuelles)';
-  S=d;if(!Array.isArray(S.foods))S.foods=[];if(!Array.isArray(S.favs))S.favs=[];save();$('#bkTxt').value='';bkMsg('Import réussi.');route();
+  S=d;fixS();save();$('#bkTxt').value='';bkMsg('Import réussi.');route();
 });
+
+/* ---------- comptes en ligne (Supabase) ----------
+   Renseigne l'URL du projet et la clé « publishable » (Settings > API Keys).
+   Cette clé est faite pour être publique : la sécurité vient des règles RLS de la base. */
+const SUPA={url:'https://brkxlkpojdbdlwdetebu.supabase.co',key:'sb_publishable_t6WBxjV7Lrc7XbcXUTMW_Q_EdskkmBa'};
+const ACC=/^https:\/\/.+/.test(SUPA.url)&&SUPA.key.length>20&&!window.claude;
+const LS={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}},del:k=>{try{localStorage.removeItem(k)}catch(e){}}};
+const BASE_URL=location.origin+location.pathname;
+let sb=null,uemail='',pushT=null,syncing=false,recovery=false;
+function fixS(){if(!Array.isArray(S.foods))S.foods=[];if(!Array.isArray(S.favs))S.favs=[];if(!S.log||typeof S.log!=='object')S.log={};if(!Array.isArray(S.runs))S.runs=[];if(!Array.isArray(S.weights))S.weights=[];if(!S.profile)S.profile=fresh().profile}
+function fresh(){return{v:1,demo:false,updated:0,profile:{sex:'h',age:30,height:175,weight:80,target:72,neat:1.2,pace:'soutenu'},log:{},runs:[],weights:[],foods:[],favs:[]}}
+function loadUser(u){let d=null;try{d=JSON.parse(LS.get('allure-u-'+u)||'null')}catch(e){}S=d&&d.v?d:fresh();fixS()}
+function loadLocal(){let d=null;try{d=JSON.parse(LS.get('allure-v1')||'null')}catch(e){}S=d&&d.v?d:seed();fixS()}
+function anonData(){try{const d=JSON.parse(LS.get('allure-v1')||'null');if(!d||!d.v||d.demo)return null;
+  const has=Object.values(d.log||{}).some(x=>(x.items||[]).length)||(d.runs||[]).length||(d.weights||[]).length>1||(d.foods||[]).length||(d.favs||[]).length;return has?d:null}catch(e){return null}}
+const syncLabel=t=>{saveEl.textContent=t};
+function lastSyncTxt(){const t=+LS.get('allure-sync-'+me)||0;return t?new Date(t).toLocaleString('fr-FR',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):'jamais'}
+function markSynced(){LS.del('allure-pending-'+me);LS.set('allure-sync-'+me,String(Date.now()));syncLabel('Synchronisé');renderAcct()}
+function schedulePush(){if(!me)return;LS.set('allure-pending-'+me,'1');syncLabel(navigator.onLine?'Enregistré · synchro…':'Hors ligne · synchro en attente');clearTimeout(pushT);pushT=setTimeout(push,1500)}
+async function push(){
+  if(!sb||!me)return;if(!navigator.onLine){syncLabel('Hors ligne · synchro en attente');return}
+  try{const{error}=await sb.from('allure_state').upsert({user_id:me,data:S,updated_at:new Date(S.updated||Date.now()).toISOString()});
+    if(error)throw error;markSynced()}
+  catch(e){syncLabel('Synchro en échec · nouvel essai plus tard')}
+}
+async function pull(){
+  if(!sb||!me||syncing)return;if(!navigator.onLine){syncLabel('Hors ligne');return}
+  syncing=true;syncLabel('Synchronisation…');
+  try{
+    const{data,error}=await sb.from('allure_state').select('data').eq('user_id',me).maybeSingle();
+    if(error)throw error;
+    const remote=data&&data.data;
+    if(!remote||!remote.v){
+      if(!S.updated){const a=anonData();if(a){S=a;fixS();toast('Les données de cet appareil sont maintenant dans ton compte')}}
+      S.demo=false;S.updated=S.updated||Date.now();LS.set('allure-u-'+me,JSON.stringify(S));await push();route();
+    }else if((remote.updated||0)>(S.updated||0)){S=remote;fixS();LS.set('allure-u-'+me,JSON.stringify(S));markSynced();route()}
+    else if((S.updated||0)>(remote.updated||0)){await push()}
+    else markSynced();
+  }catch(e){syncLabel('Synchro impossible pour l\'instant')}
+  syncing=false;
+}
+function errFr(e){const m=String(e&&e.message||e||'');
+  if(/invalid login/i.test(m))return 'E-mail ou mot de passe incorrect.';
+  if(/not confirmed/i.test(m))return "Adresse pas encore confirmée : ouvre l'e-mail reçu.";
+  if(/already registered|already exists/i.test(m))return 'Un compte existe déjà avec cet e-mail : connecte-toi.';
+  if(/rate limit|too many|429/i.test(m))return 'Trop de tentatives : réessaie dans quelques minutes.';
+  if(/not authorized/i.test(m))return "Le serveur ne peut pas envoyer d'e-mail à cette adresse (voir réglages SMTP).";
+  if(/password/i.test(m)&&/(short|least|weak)/i.test(m))return 'Mot de passe trop faible : 8 caractères minimum.';
+  if(/fetch|network/i.test(m))return 'Pas de connexion au serveur.';
+  return 'Erreur : '+m;}
+const auth=$('#auth');let aMode='in';
+const aMsg=t=>{$('#aMsg').textContent=t};
+function showAuth(on,msg){auth.hidden=!on;document.body.style.overflow=on?'hidden':'';$('#aMain').hidden=recovery;$('#aReset').hidden=!recovery;if(msg!=null)aMsg(msg)}
+function setAMode(m){aMode=m;$$('#aSeg button').forEach(b=>b.classList.toggle('on',b.dataset.a===m));$('#aConsentL').hidden=m!=='up';$('#aPassHint').hidden=m!=='up';
+  $('#aGo').textContent=m==='up'?'Créer mon compte':'Se connecter';$('#aPass').setAttribute('autocomplete',m==='up'?'new-password':'current-password');$('#aForgot').hidden=m==='up';aMsg('')}
+$('#aSeg').addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b)setAMode(b.dataset.a)});
+$('#aForm').addEventListener('submit',async e=>{
+  e.preventDefault();if(!sb){aMsg('Connexion au serveur impossible (pas de réseau ?).');return}
+  const email=$('#aMail').value.trim(),pw=$('#aPass').value;
+  if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)){aMsg('Adresse e-mail invalide.');return}
+  if(pw.length<8){aMsg('Mot de passe : 8 caractères minimum.');return}
+  if(aMode==='up'&&!$('#aConsent').checked){aMsg('Coche la case pour accepter le stockage de tes données.');return}
+  const b=$('#aGo');b.disabled=true;aMsg(aMode==='up'?'Création du compte…':'Connexion…');
+  try{
+    if(aMode==='up'){const{data,error}=await sb.auth.signUp({email,password:pw,options:{emailRedirectTo:BASE_URL}});
+      if(error)aMsg(errFr(error));else if(!data.session){aMsg("Compte créé ! Ouvre l'e-mail de confirmation, puis reviens te connecter ici.");setAMode('in');aMsg("Compte créé ! Ouvre l'e-mail de confirmation, puis connecte-toi ici.")}}
+    else{const{error}=await sb.auth.signInWithPassword({email,password:pw});if(error)aMsg(errFr(error))}
+  }catch(x){aMsg(errFr(x))}
+  b.disabled=false;
+});
+$('#aForgot').addEventListener('click',async()=>{const email=$('#aMail').value.trim();if(!email){aMsg("Tape d'abord ton e-mail ci-dessus.");return}if(!sb){aMsg('Pas de connexion au serveur.');return}
+  const{error}=await sb.auth.resetPasswordForEmail(email,{redirectTo:BASE_URL});
+  aMsg(error?errFr(error):"Si un compte existe, un e-mail vient d'être envoyé. Ouvre le lien, choisis un nouveau mot de passe, puis reconnecte-toi ici.")});
+$('#aLocal').addEventListener('click',()=>{LS.set('allure-mode','local');me=null;loadLocal();showAuth(false);route();renderAcct();syncLabel('Enregistré sur cet appareil')});
+$('#aNewGo').addEventListener('click',async()=>{const pw=$('#aNew').value;if(pw.length<8){$('#aNewMsg').textContent='8 caractères minimum.';return}
+  const{error}=await sb.auth.updateUser({password:pw});if(error){$('#aNewMsg').textContent=errFr(error);return}
+  recovery=false;$('#aNew').value='';showAuth(false);toast('Mot de passe modifié');route();pull()});
+function onSignedIn(sess){
+  const u=sess.user;if(me!==u.id){me=u.id;loadUser(me)}uemail=u.email||'';
+  LS.set('allure-lastuid',me);LS.set('allure-lastmail',uemail);LS.del('allure-mode');
+  if(recovery){showAuth(true);return}
+  showAuth(false);route();renderAcct();pull();
+}
+function onSignedOut(msg){me=null;uemail='';LS.del('allure-lastuid');renderAcct();setAMode('in');showAuth(true,msg||'')}
+function renderAcct(){
+  const c=$('#acct');if(!ACC){c.hidden=true;return}c.hidden=false;
+  if(me){c.innerHTML=`<h3 style="margin-bottom:6px">Compte</h3><p style="margin:0">Connecté : <b>${esc(uemail||LS.get('allure-lastmail')||'')}</b></p>
+    <p class="small mut" style="margin:4px 0 10px">Dernière synchronisation : ${lastSyncTxt()}. Tes données sont sauvegardées en ligne et se retrouvent sur tous les appareils où tu te connectes.</p>
+    <div class="inl"><button class="btn ghost" id="acSync">Synchroniser</button><button class="btn ghost" id="acOut">Se déconnecter</button></div>
+    <button class="btn danger" id="acDel" style="margin-top:10px">Supprimer mon compte et mes données</button>`}
+  else c.innerHTML=`<h3 style="margin-bottom:6px">Compte</h3><p class="small mut" style="margin:0 0 10px">Tu utilises Allure sans compte : tes données restent sur cet appareil. Avec un compte, elles sont sauvegardées en ligne et synchronisées entre tes appareils.</p><button class="btn" id="acIn">Se connecter ou créer un compte</button>`;
+}
+$('#acct').addEventListener('click',async e=>{const t=e.target;
+  if(t.id==='acIn'){LS.del('allure-mode');setAMode('up');showAuth(true,sb?'':'Connexion au serveur…');if(!sb)initAccounts()}
+  if(t.id==='acSync'){await push();await pull()}
+  if(t.id==='acOut'){clearTimeout(pushT);if(LS.get('allure-pending-'+me))await push();try{await sb.auth.signOut()}catch(x){}onSignedOut('Tu es déconnecté.')}
+  if(t.id==='acDel'){if(!t.dataset.ok){t.dataset.ok=1;t.textContent='Confirmer : tout supprimer définitivement';return}
+    t.disabled=true;try{const{error}=await sb.rpc('delete_my_account');if(error)throw error;
+      const u=me;['allure-u-','allure-sync-','allure-pending-'].forEach(p=>LS.del(p+u));
+      try{await sb.auth.signOut({scope:'local'})}catch(x){}onSignedOut('Ton compte et tes données ont été supprimés.')}
+    catch(x){t.disabled=false;toast('Suppression impossible : '+errFr(x))}}
+});
+function loadScript(src){return new Promise((ok,ko)=>{const sc=document.createElement('script');sc.src=src;sc.onload=ok;sc.onerror=ko;document.head.appendChild(sc)})}
+let initP=null;
+function initAccounts(){if(initP)return initP;initP=(async()=>{
+  try{if(!window.supabase)await loadScript('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.3/dist/umd/supabase.js')}
+  catch(e){syncLabel(me?'Hors ligne':'Serveur injoignable');initP=null;if(!me&&!auth.hidden)aMsg('Serveur injoignable : vérifie ta connexion, ou continue sans compte.');return}
+  sb=window.supabase.createClient(SUPA.url,SUPA.key,{auth:{flowType:'implicit',persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,storageKey:'allure-auth'}});
+  sb.auth.onAuthStateChange((ev,sess)=>{setTimeout(()=>{
+    if(ev==='PASSWORD_RECOVERY'){recovery=true;showAuth(true);return}
+    if((ev==='INITIAL_SESSION'||ev==='SIGNED_IN')&&sess)onSignedIn(sess);
+    else if(ev==='INITIAL_SESSION'&&!sess){if(me&&!LS.get('allure-mode'))onSignedOut('Ta session a expiré : reconnecte-toi.');}
+    else if(ev==='SIGNED_OUT'&&me)onSignedOut('Tu es déconnecté.');
+  },0)});
+})();return initP}
+window.addEventListener('online',()=>{if(me){LS.get('allure-pending-'+me)?push():pull()}});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&me&&sb)pull()});
 
 /* ---------- démo / navigation ---------- */
 function renderDemo(){$('#demo').style.display=S.demo?'flex':'none'}
@@ -959,14 +1113,22 @@ $('#clearDemo').addEventListener('click',()=>{const P=S.profile;S.log={};S.runs=
 $('#hdate').textContent=new Date().toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'});
 const VIEWS=['jour','aliments','sport','progres','profil'];
 function route(){
-  let v=location.hash.slice(1);if(v==='ajout')v='aliments';if(!VIEWS.includes(v))v='jour';
+  let v=location.hash.slice(1);if(v==='ajout')v='aliments';if(/access_token|error_description|type=/.test(v))v='jour';if(!VIEWS.includes(v))v='jour';
   $$('.view').forEach(s=>s.classList.toggle('on',s.id==='v-'+v));$$('.tabs a').forEach(a=>a.classList.toggle('on',a.dataset.t===v));
   renderDemo();showOv(false);stopScan();
   $('label[for=mealSel]').textContent=CUR===TODAY?'Ajouter au repas':'Ajouter au repas du '+fmtD(CUR,{weekday:'short',day:'numeric',month:'short'});
-  if(v==='jour')renderJour();if(v==='aliments'){renderChips();renderRes();renderFavs()}if(v==='sport')renderSport();if(v==='progres')renderProgres();if(v==='profil'){fillProfil();renderSum()}
+  if(v==='jour')renderJour();if(v==='aliments'){renderChips();renderRes();renderFavs()}if(v==='sport')renderSport();if(v==='progres')renderProgres();if(v==='profil'){fillProfil();renderSum();renderAcct()}
   window.scrollTo(0,0);
 }
-window.addEventListener('hashchange',route);route();
+window.addEventListener('hashchange',route);
+if(ACC){
+  const last=LS.get('allure-lastuid');
+  if(last){me=last;uemail=LS.get('allure-lastmail')||'';loadUser(me);syncLabel('Connexion…')}
+  else if(LS.get('allure-mode')==='local'){loadLocal()}
+  else{setAMode(anonData()?'up':'in');showAuth(true)}
+  initAccounts();
+}
+renderAcct();route();
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState!=='visible')return;const t=key(new Date());if(t===TODAY)return;
   const was=CUR===TODAY;TODAY=t;if(was)CUR=t;$('#rD').value=t;$('#wD').value=t;$('#mealSel').value=autoMeal();
   $('#hdate').textContent=new Date().toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'});route()});
